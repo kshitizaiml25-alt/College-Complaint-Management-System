@@ -1,0 +1,1245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CampusVoice — College Complaint Portal</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --navy: #0d1b2a;
+    --deep: #1b2d45;
+    --mid: #243b55;
+    --accent: #e8a838;
+    --accent2: #f0c35a;
+    --danger: #e05353;
+    --success: #3dba74;
+    --info: #4da3e8;
+    --warn: #e89834;
+    --text: #e8edf3;
+    --muted: #8a9bb0;
+    --card: rgba(27,45,69,0.85);
+    --border: rgba(255,255,255,0.07);
+    --shadow: 0 8px 40px rgba(0,0,0,0.45);
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--navy);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  /* BG mesh */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 80% 60% at 20% 10%, rgba(232,168,56,0.07) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 80% at 80% 80%, rgba(77,163,232,0.06) 0%, transparent 60%),
+      radial-gradient(ellipse 40% 40% at 50% 50%, rgba(27,45,69,0.8) 0%, transparent 100%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ===== LAYOUT ===== */
+  #app { position: relative; z-index: 1; }
+
+  .screen { display: none; min-height: 100vh; }
+  .screen.active { display: flex; }
+
+  /* ===== LANDING ===== */
+  #landing {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 40px 20px;
+    gap: 48px;
+  }
+  .brand { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .brand-icon {
+    width: 72px; height: 72px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 20px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 32px;
+    box-shadow: 0 0 40px rgba(232,168,56,0.35);
+    animation: pulse 3s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100%{box-shadow:0 0 40px rgba(232,168,56,0.35)} 50%{box-shadow:0 0 60px rgba(232,168,56,0.55)} }
+  .brand h1 { font-family: 'Playfair Display', serif; font-size: clamp(2.2rem,5vw,3.5rem); color: var(--text); letter-spacing:-1px; }
+  .brand h1 span { color: var(--accent); }
+  .brand p { color: var(--muted); font-size: 1.05rem; font-weight: 300; max-width: 420px; line-height: 1.6; }
+
+  .login-cards {
+    display: flex; gap: 24px; flex-wrap: wrap; justify-content: center;
+  }
+  .login-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 36px 40px;
+    width: 280px;
+    cursor: pointer;
+    transition: transform 0.25s, box-shadow 0.25s, border-color 0.25s;
+    backdrop-filter: blur(16px);
+    position: relative;
+    overflow: hidden;
+  }
+  .login-card::before {
+    content: '';
+    position: absolute; top: -40px; right: -40px;
+    width: 120px; height: 120px;
+    border-radius: 50%;
+    opacity: 0.07;
+    transition: opacity 0.3s;
+  }
+  .login-card.student::before { background: var(--info); }
+  .login-card.admin::before { background: var(--accent); }
+  .login-card:hover { transform: translateY(-6px); border-color: rgba(255,255,255,0.18); }
+  .login-card.student:hover { box-shadow: 0 16px 48px rgba(77,163,232,0.2); }
+  .login-card.admin:hover { box-shadow: 0 16px 48px rgba(232,168,56,0.25); }
+  .card-icon { font-size: 2.4rem; margin-bottom: 14px; }
+  .login-card h2 { font-size: 1.2rem; font-weight: 600; margin-bottom: 8px; }
+  .login-card p { font-size: 0.88rem; color: var(--muted); line-height: 1.5; }
+  .card-arrow {
+    display: inline-block; margin-top: 18px;
+    font-size: 0.85rem; font-weight: 600;
+    letter-spacing: 0.5px;
+    transition: gap 0.2s;
+  }
+  .login-card.student .card-arrow { color: var(--info); }
+  .login-card.admin .card-arrow { color: var(--accent); }
+
+  .stats-strip {
+    display: flex; gap: 40px; flex-wrap: wrap; justify-content: center;
+  }
+  .stat { text-align: center; }
+  .stat .num { font-family: 'JetBrains Mono', monospace; font-size: 1.6rem; font-weight: 500; color: var(--accent); }
+  .stat .lbl { font-size: 0.78rem; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; margin-top: 2px; }
+
+  /* ===== AUTH ===== */
+  #auth {
+    align-items: center; justify-content: center;
+    padding: 40px 20px;
+  }
+  .auth-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 44px 48px;
+    width: 100%; max-width: 420px;
+    backdrop-filter: blur(20px);
+    box-shadow: var(--shadow);
+    animation: slideUp 0.4s ease;
+  }
+  @keyframes slideUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+  .auth-header { display: flex; align-items: center; gap: 14px; margin-bottom: 32px; }
+  .auth-avatar {
+    width: 48px; height: 48px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+  }
+  .auth-avatar.student { background: rgba(77,163,232,0.15); }
+  .auth-avatar.admin { background: rgba(232,168,56,0.15); }
+  .auth-header h2 { font-family: 'Playfair Display', serif; font-size: 1.4rem; }
+  .auth-header p { font-size: 0.83rem; color: var(--muted); }
+
+  .form-group { margin-bottom: 18px; }
+  label { display: block; font-size: 0.82rem; font-weight: 500; color: var(--muted); margin-bottom: 7px; letter-spacing: 0.3px; }
+  input, select, textarea {
+    width: 100%;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 12px 16px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: rgba(232,168,56,0.5);
+    box-shadow: 0 0 0 3px rgba(232,168,56,0.1);
+  }
+  select option { background: var(--deep); }
+  textarea { resize: vertical; min-height: 100px; line-height: 1.6; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 12px 24px; border-radius: 10px;
+    font-family: 'DM Sans', sans-serif; font-size: 0.95rem; font-weight: 600;
+    cursor: pointer; border: none; transition: all 0.2s; text-decoration: none;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), #c88020);
+    color: #1a0e00;
+    box-shadow: 0 4px 20px rgba(232,168,56,0.3);
+  }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 8px 28px rgba(232,168,56,0.4); }
+  .btn-ghost { background: rgba(255,255,255,0.06); color: var(--text); border: 1px solid var(--border); }
+  .btn-ghost:hover { background: rgba(255,255,255,0.1); }
+  .btn-danger { background: rgba(224,83,83,0.15); color: var(--danger); border: 1px solid rgba(224,83,83,0.25); }
+  .btn-danger:hover { background: rgba(224,83,83,0.25); }
+  .btn-success { background: rgba(61,186,116,0.15); color: var(--success); border: 1px solid rgba(61,186,116,0.25); }
+  .btn-success:hover { background: rgba(61,186,116,0.25); }
+  .btn-full { width: 100%; justify-content: center; }
+  .btn-sm { padding: 7px 14px; font-size: 0.82rem; border-radius: 7px; }
+
+  .back-link { color: var(--muted); font-size: 0.87rem; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; margin-top: 18px; }
+  .back-link:hover { color: var(--text); }
+  .error-msg { background: rgba(224,83,83,0.12); border: 1px solid rgba(224,83,83,0.25); color: var(--danger); border-radius: 8px; padding: 10px 14px; font-size: 0.87rem; margin-bottom: 16px; display: none; }
+  .error-msg.show { display: block; }
+
+  /* ===== DASHBOARD LAYOUT ===== */
+  #dashboard {
+    flex-direction: column;
+    min-height: 100vh;
+  }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 32px;
+    height: 64px;
+    background: rgba(13,27,42,0.9);
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(20px);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .topbar-brand { display: flex; align-items: center; gap: 10px; }
+  .topbar-brand .logo { font-size: 20px; }
+  .topbar-brand span { font-family: 'Playfair Display', serif; font-size: 1.1rem; }
+  .topbar-brand span em { color: var(--accent); font-style: normal; }
+  .topbar-user { display: flex; align-items: center; gap: 14px; }
+  .user-badge {
+    display: flex; align-items: center; gap: 9px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border);
+    border-radius: 30px; padding: 6px 14px 6px 8px;
+  }
+  .user-avatar {
+    width: 30px; height: 30px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 600;
+  }
+  .user-avatar.student { background: rgba(77,163,232,0.25); color: var(--info); }
+  .user-avatar.admin { background: rgba(232,168,56,0.25); color: var(--accent); }
+  .user-name { font-size: 0.87rem; font-weight: 500; }
+  .user-role { font-size: 0.72rem; color: var(--muted); }
+
+  .main-layout { display: flex; flex: 1; }
+
+  /* Sidebar */
+  .sidebar {
+    width: 230px; flex-shrink: 0;
+    background: rgba(13,27,42,0.6);
+    border-right: 1px solid var(--border);
+    padding: 24px 16px;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .sidebar-section { font-size: 0.7rem; color: var(--muted); letter-spacing: 1.5px; text-transform: uppercase; padding: 14px 12px 6px; }
+  .nav-item {
+    display: flex; align-items: center; gap: 11px;
+    padding: 10px 14px; border-radius: 9px;
+    cursor: pointer; transition: all 0.18s;
+    font-size: 0.9rem; font-weight: 500; color: var(--muted);
+    border: 1px solid transparent;
+  }
+  .nav-item:hover { background: rgba(255,255,255,0.05); color: var(--text); }
+  .nav-item.active { background: rgba(232,168,56,0.1); color: var(--accent); border-color: rgba(232,168,56,0.2); }
+  .nav-item .icon { font-size: 1.05rem; }
+  .nav-badge { margin-left: auto; background: var(--danger); color: #fff; font-size: 0.7rem; font-weight: 700; min-width: 18px; height: 18px; border-radius: 9px; display: flex; align-items: center; justify-content: center; padding: 0 5px; }
+
+  /* Content */
+  .content { flex: 1; padding: 32px; overflow-y: auto; }
+  .page { display: none; animation: slideUp 0.3s ease; }
+  .page.active { display: block; }
+
+  .page-header { margin-bottom: 28px; }
+  .page-header h2 { font-family: 'Playfair Display', serif; font-size: 1.7rem; margin-bottom: 4px; }
+  .page-header p { font-size: 0.9rem; color: var(--muted); }
+
+  /* Cards */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    backdrop-filter: blur(12px);
+  }
+  .metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; margin-bottom: 28px; }
+  .metric-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 22px;
+    backdrop-filter: blur(12px);
+    position: relative; overflow: hidden;
+  }
+  .metric-card::after {
+    content: attr(data-icon);
+    position: absolute; right: 16px; top: 50%; transform: translateY(-50%);
+    font-size: 2.2rem; opacity: 0.12;
+  }
+  .metric-card .m-val { font-family: 'JetBrains Mono', monospace; font-size: 2rem; font-weight: 500; }
+  .metric-card .m-lbl { font-size: 0.78rem; color: var(--muted); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .metric-card.yellow .m-val { color: var(--accent); }
+  .metric-card.blue .m-val { color: var(--info); }
+  .metric-card.green .m-val { color: var(--success); }
+  .metric-card.red .m-val { color: var(--danger); }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; border-radius: var(--radius); }
+  table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  th { padding: 12px 16px; text-align: left; font-size: 0.75rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  td { padding: 14px 16px; border-bottom: 1px solid rgba(255,255,255,0.04); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+
+  /* Status badges */
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 600;
+  }
+  .badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; }
+  .badge.pending { background: rgba(232,152,52,0.12); color: var(--warn); border: 1px solid rgba(232,152,52,0.25); }
+  .badge.pending::before { background: var(--warn); }
+  .badge.inprogress { background: rgba(77,163,232,0.12); color: var(--info); border: 1px solid rgba(77,163,232,0.25); }
+  .badge.inprogress::before { background: var(--info); box-shadow: 0 0 6px var(--info); animation: blink 1.2s ease-in-out infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+  .badge.resolved { background: rgba(61,186,116,0.12); color: var(--success); border: 1px solid rgba(61,186,116,0.25); }
+  .badge.resolved::before { background: var(--success); }
+  .badge.closed { background: rgba(138,155,176,0.12); color: var(--muted); border: 1px solid rgba(138,155,176,0.2); }
+  .badge.closed::before { background: var(--muted); }
+  .badge.high { background: rgba(224,83,83,0.12); color: var(--danger); border: 1px solid rgba(224,83,83,0.25); }
+  .badge.medium { background: rgba(232,152,52,0.12); color: var(--warn); border: 1px solid rgba(232,152,52,0.25); }
+  .badge.low { background: rgba(61,186,116,0.12); color: var(--success); border: 1px solid rgba(61,186,116,0.25); }
+
+  /* Form sections */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media(max-width:640px){.form-grid{grid-template-columns:1fr}}
+  .form-section-title { font-weight: 600; font-size: 0.95rem; margin-bottom: 18px; padding-bottom: 10px; border-bottom: 1px solid var(--border); color: var(--accent); }
+
+  /* Complaint detail */
+  .detail-row { display: flex; gap: 8px; padding: 11px 0; border-bottom: 1px solid var(--border); align-items: flex-start; }
+  .detail-row:last-child { border-bottom: none; }
+  .detail-label { font-size: 0.8rem; color: var(--muted); width: 130px; flex-shrink: 0; padding-top: 1px; }
+  .detail-val { font-size: 0.92rem; flex: 1; line-height: 1.5; }
+
+  /* Timeline */
+  .timeline { display: flex; flex-direction: column; gap: 0; }
+  .tl-item { display: flex; gap: 16px; }
+  .tl-left { display: flex; flex-direction: column; align-items: center; }
+  .tl-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; margin-top: 4px; }
+  .tl-dot.pending { background: var(--warn); }
+  .tl-dot.inprogress { background: var(--info); }
+  .tl-dot.resolved { background: var(--success); }
+  .tl-dot.closed { background: var(--muted); }
+  .tl-dot.default { background: var(--muted); }
+  .tl-line { width: 2px; flex: 1; background: var(--border); margin: 4px 5px 0; }
+  .tl-body { padding-bottom: 20px; }
+  .tl-title { font-size: 0.88rem; font-weight: 600; }
+  .tl-time { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+  .tl-note { font-size: 0.84rem; color: var(--muted); margin-top: 4px; font-style: italic; }
+
+  /* Modal */
+  .modal-overlay {
+    position: fixed; inset: 0; z-index: 1000;
+    background: rgba(0,0,0,0.6); backdrop-filter: blur(6px);
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px; display: none;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--deep);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 32px;
+    width: 100%; max-width: 560px;
+    max-height: 90vh; overflow-y: auto;
+    box-shadow: var(--shadow);
+    animation: slideUp 0.3s ease;
+  }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+  .modal-header h3 { font-family: 'Playfair Display', serif; font-size: 1.3rem; }
+  .modal-close { background: none; border: none; color: var(--muted); font-size: 1.4rem; cursor: pointer; line-height: 1; }
+  .modal-close:hover { color: var(--text); }
+
+  /* Toast */
+  #toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; }
+  .toast {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--deep); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px 18px;
+    box-shadow: var(--shadow); font-size: 0.9rem;
+    animation: toastIn 0.3s ease;
+    min-width: 260px; max-width: 360px;
+  }
+  @keyframes toastIn { from{opacity:0;transform:translateX(30px)} to{opacity:1;transform:translateX(0)} }
+  .toast.success { border-left: 3px solid var(--success); }
+  .toast.error { border-left: 3px solid var(--danger); }
+  .toast.info { border-left: 3px solid var(--info); }
+
+  /* Search & filter bar */
+  .filter-bar { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; align-items: center; }
+  .search-input-wrap { position: relative; flex: 1; min-width: 180px; }
+  .search-input-wrap input { padding-left: 38px; }
+  .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 0.95rem; pointer-events: none; }
+
+  /* Track complaint box */
+  .track-box {
+    background: linear-gradient(135deg, rgba(232,168,56,0.06), rgba(77,163,232,0.05));
+    border: 1px solid rgba(232,168,56,0.15);
+    border-radius: var(--radius);
+    padding: 32px; margin-bottom: 28px;
+  }
+  .track-result { margin-top: 24px; display: none; }
+  .track-result.show { display: block; }
+  .progress-bar-wrap { margin: 24px 0 8px; }
+  .progress-steps { display: flex; justify-content: space-between; gap: 8px; }
+  .progress-step {
+    flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px;
+  }
+  .step-dot {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: rgba(255,255,255,0.06); border: 2px solid var(--border);
+    display: flex; align-items: center; justify-content: center; font-size: 0.85rem;
+    position: relative; transition: all 0.3s;
+  }
+  .step-dot.done { background: rgba(61,186,116,0.15); border-color: var(--success); color: var(--success); }
+  .step-dot.active { background: rgba(77,163,232,0.15); border-color: var(--info); color: var(--info); box-shadow: 0 0 10px rgba(77,163,232,0.3); }
+  .step-label { font-size: 0.72rem; color: var(--muted); text-align: center; }
+  .step-line { flex: 1; height: 2px; background: var(--border); margin-top: 15px; transition: background 0.3s; }
+  .step-line.done { background: var(--success); }
+  .progress-track { display: flex; align-items: flex-start; }
+
+  /* Divider */
+  .divider { height: 1px; background: var(--border); margin: 24px 0; }
+
+  /* File upload */
+  .file-drop {
+    border: 2px dashed var(--border); border-radius: 10px;
+    padding: 24px; text-align: center; cursor: pointer;
+    transition: border-color 0.2s;
+  }
+  .file-drop:hover { border-color: rgba(232,168,56,0.4); }
+  .file-drop p { color: var(--muted); font-size: 0.87rem; }
+
+  /* Responsive */
+  @media(max-width:768px){
+    .sidebar{display:none}
+    .content{padding:20px}
+    .metric-grid{grid-template-columns:repeat(2,1fr)}
+    .topbar{padding:0 16px}
+    .auth-box{padding:32px 24px}
+  }
+
+  /* Category colors */
+  .cat-academic { color: #a78bfa; }
+  .cat-hostel { color: #fb923c; }
+  .cat-faculty { color: #f87171; }
+  .cat-infrastructure { color: #34d399; }
+  .cat-administration { color: #60a5fa; }
+  .cat-canteen { color: #fbbf24; }
+  .cat-ragging { color: var(--danger); font-weight: 700; }
+  .cat-other { color: var(--muted); }
+
+  .empty-state { text-align: center; padding: 60px 20px; color: var(--muted); }
+  .empty-state .icon { font-size: 3rem; margin-bottom: 12px; opacity: 0.4; }
+  .empty-state p { font-size: 0.9rem; }
+
+  /* Admin respond section */
+  .respond-area textarea { margin-top: 10px; }
+  .action-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 16px; }
+
+  /* Anonymous toggle */
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; }
+  .toggle-label { font-size: 0.9rem; }
+  .toggle-sub { font-size: 0.78rem; color: var(--muted); }
+  .toggle { position: relative; display: inline-block; width: 42px; height: 24px; }
+  .toggle input { opacity: 0; width: 0; height: 0; }
+  .toggle-slider {
+    position: absolute; cursor: pointer; inset: 0;
+    background: rgba(255,255,255,0.1); border-radius: 24px; transition: 0.3s;
+  }
+  .toggle-slider:before {
+    content: ''; position: absolute;
+    width: 18px; height: 18px; left: 3px; bottom: 3px;
+    background: var(--muted); border-radius: 50%; transition: 0.3s;
+  }
+  .toggle input:checked + .toggle-slider { background: rgba(232,168,56,0.3); }
+  .toggle input:checked + .toggle-slider:before { transform: translateX(18px); background: var(--accent); }
+
+  .complaint-id-tag { font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; color: var(--accent); background: rgba(232,168,56,0.08); padding: 2px 8px; border-radius: 4px; }
+
+  /* Highlight row on admin table */
+  .row-pending td:first-child { border-left: 3px solid var(--warn); }
+  .row-inprogress td:first-child { border-left: 3px solid var(--info); }
+  .row-resolved td:first-child { border-left: 3px solid var(--success); }
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- ===== LANDING ===== -->
+<div id="landing" class="screen active">
+  <div class="brand">
+    <div class="brand-icon">🎓</div>
+    <h1>Campus<span>Voice</span></h1>
+    <p>A transparent, secure platform for students to raise concerns and track resolutions in real-time.</p>
+  </div>
+  <div class="login-cards">
+    <div class="login-card student" onclick="showAuth('student')">
+      <div class="card-icon">🎒</div>
+      <h2>Student Login</h2>
+      <p>Submit complaints, track status and communicate with administration.</p>
+      <div class="card-arrow">Enter as Student →</div>
+    </div>
+    <div class="login-card admin" onclick="showAuth('admin')">
+      <div class="card-icon">🏛️</div>
+      <h2>Administration</h2>
+      <p>Review, manage and resolve student complaints efficiently.</p>
+      <div class="card-arrow">Enter as Admin →</div>
+    </div>
+  </div>
+  <div class="stats-strip">
+    <div class="stat"><div class="num" id="stat-total">0</div><div class="lbl">Total Complaints</div></div>
+    <div class="stat"><div class="num" id="stat-resolved">0</div><div class="lbl">Resolved</div></div>
+    <div class="stat"><div class="num" id="stat-pending">0</div><div class="lbl">Pending</div></div>
+    <div class="stat"><div class="num" id="stat-rate">0%</div><div class="lbl">Resolution Rate</div></div>
+  </div>
+</div>
+
+<!-- ===== AUTH ===== -->
+<div id="auth" class="screen">
+  <div>
+    <div class="auth-box">
+      <div class="auth-header">
+        <div class="auth-avatar" id="auth-icon-wrap">🎒</div>
+        <div>
+          <h2 id="auth-title">Student Login</h2>
+          <p id="auth-sub">Enter your credentials to continue</p>
+        </div>
+      </div>
+      <div class="error-msg" id="auth-error">Invalid credentials. Please try again.</div>
+      <div class="form-group">
+        <label>Email / Student ID</label>
+        <input type="text" id="auth-email" placeholder="student@college.edu" />
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="auth-password" placeholder="••••••••" />
+      </div>
+      <button class="btn btn-primary btn-full" onclick="doLogin()">Sign In</button>
+    </div>
+    <div style="text-align:center">
+      <span class="back-link" onclick="showScreen('landing')">← Back to Home</span>
+    </div>
+    <div style="text-align:center;margin-top:12px;font-size:0.78rem;color:var(--muted)">
+      <span id="demo-hint"></span>
+    </div>
+  </div>
+</div>
+
+<!-- ===== DASHBOARD ===== -->
+<div id="dashboard" class="screen">
+  <div class="topbar">
+    <div class="topbar-brand">
+      <span class="logo">🎓</span>
+      <span>Campus<em>Voice</em></span>
+    </div>
+    <div class="topbar-user">
+      <div class="user-badge">
+        <div class="user-avatar" id="topbar-avatar">S</div>
+        <div>
+          <div class="user-name" id="topbar-name">Student</div>
+          <div class="user-role" id="topbar-role">Student</div>
+        </div>
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="logout()">Logout</button>
+    </div>
+  </div>
+
+  <div class="main-layout">
+    <!-- SIDEBAR -->
+    <div class="sidebar" id="sidebar"></div>
+
+    <!-- CONTENT -->
+    <div class="content" id="content"></div>
+  </div>
+</div>
+
+</div><!-- end #app -->
+
+<!-- ===== MODAL ===== -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeModal(event)">
+  <div class="modal" id="modal-box">
+    <div class="modal-header">
+      <h3 id="modal-title">Complaint Detail</h3>
+      <button class="modal-close" onclick="closeModalDirect()">✕</button>
+    </div>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+
+<script>
+// ============================
+// DATA STORE (localStorage)
+// ============================
+const STORE = {
+  getComplaints: () => JSON.parse(localStorage.getItem('cv_complaints') || '[]'),
+  saveComplaints: (d) => localStorage.setItem('cv_complaints', JSON.stringify(d)),
+  getUsers: () => JSON.parse(localStorage.getItem('cv_users') || 'null') || initUsers(),
+};
+
+function initUsers() {
+  const users = [
+    { id: 'STU001', name: 'Rahul Sharma', email: 'student@college.edu', password: 'student123', role: 'student', dept: 'Computer Science', year: '3rd Year' },
+    { id: 'STU002', name: 'Priya Patel', email: 'priya@college.edu', password: 'priya123', role: 'student', dept: 'Electronics', year: '2nd Year' },
+    { id: 'ADM001', name: 'Dr. A.K. Mishra', email: 'admin@college.edu', password: 'admin123', role: 'admin', dept: 'Administration' },
+    { id: 'ADM002', name: 'Ms. Sunita Rao', email: 'hod@college.edu', password: 'hod123', role: 'admin', dept: 'Student Affairs' },
+  ];
+  localStorage.setItem('cv_users', JSON.stringify(users));
+  return users;
+}
+
+function seedComplaints() {
+  if (STORE.getComplaints().length > 0) return;
+  const now = Date.now();
+  const complaints = [
+    { id: 'CMP-2401', title: 'Library AC not working', category: 'infrastructure', priority: 'medium', status: 'resolved', description: 'The air conditioning in the 2nd floor of library has not been working for 2 weeks. It is very uncomfortable to study.', studentId: 'STU001', studentName: 'Rahul Sharma', anonymous: false, createdAt: now - 10*86400000, updatedAt: now - 2*86400000, adminNote: 'AC unit has been repaired. Please check and report if issue persists.', timeline: [{type:'pending',label:'Complaint Submitted',time:now-10*86400000},{type:'inprogress',label:'Under Review',time:now-8*86400000,note:'Assigned to facilities team'},{type:'resolved',label:'Resolved',time:now-2*86400000,note:'AC repaired by maintenance team'}] },
+    { id: 'CMP-2402', title: 'Faculty absent repeatedly', category: 'faculty', priority: 'high', status: 'inprogress', description: 'Prof. XYZ has been absent for 5 consecutive classes without any substitute arrangement.', studentId: 'STU002', studentName: 'Anonymous', anonymous: true, createdAt: now - 5*86400000, updatedAt: now - 1*86400000, adminNote: 'HoD has been notified. Action being taken.', timeline: [{type:'pending',label:'Complaint Submitted',time:now-5*86400000},{type:'inprogress',label:'Under Review',time:now-3*86400000,note:'Forwarded to HoD'}] },
+    { id: 'CMP-2403', title: 'Hostel mess food quality', category: 'hostel', priority: 'medium', status: 'pending', description: 'The quality of food in hostel mess has deteriorated significantly. Food is often cold and not hygienic.', studentId: 'STU001', studentName: 'Rahul Sharma', anonymous: false, createdAt: now - 2*86400000, updatedAt: now - 2*86400000, adminNote: '', timeline: [{type:'pending',label:'Complaint Submitted',time:now-2*86400000}] },
+    { id: 'CMP-2404', title: 'Wi-Fi connectivity issues in Block C', category: 'infrastructure', priority: 'low', status: 'pending', description: 'Wi-Fi signals in Block C dormitory are extremely weak. Cannot attend online classes properly.', studentId: 'STU002', studentName: 'Priya Patel', anonymous: false, createdAt: now - 1*86400000, updatedAt: now - 1*86400000, adminNote: '', timeline: [{type:'pending',label:'Complaint Submitted',time:now-1*86400000}] },
+  ];
+  STORE.saveComplaints(complaints);
+}
+
+// ============================
+// STATE
+// ============================
+let currentUser = null;
+let currentRole = null; // 'student' | 'admin'
+let currentPage = '';
+let loginTarget = 'student';
+
+// ============================
+// INIT
+// ============================
+window.onload = () => {
+  seedComplaints();
+  updateLandingStats();
+};
+
+function updateLandingStats() {
+  const c = STORE.getComplaints();
+  const total = c.length;
+  const resolved = c.filter(x => x.status === 'resolved').length;
+  const pending = c.filter(x => x.status === 'pending').length;
+  const rate = total ? Math.round(resolved/total*100) : 0;
+  document.getElementById('stat-total').textContent = total;
+  document.getElementById('stat-resolved').textContent = resolved;
+  document.getElementById('stat-pending').textContent = pending;
+  document.getElementById('stat-rate').textContent = rate+'%';
+}
+
+// ============================
+// NAVIGATION
+// ============================
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function showAuth(role) {
+  loginTarget = role;
+  document.getElementById('auth-icon-wrap').textContent = role === 'student' ? '🎒' : '🏛️';
+  document.getElementById('auth-icon-wrap').className = 'auth-avatar ' + role;
+  document.getElementById('auth-title').textContent = role === 'student' ? 'Student Login' : 'Administration Login';
+  document.getElementById('auth-sub').textContent = role === 'student' ? 'Enter your student credentials' : 'Enter your admin credentials';
+  document.getElementById('demo-hint').textContent = role === 'student' ? 'Demo: student@college.edu / student123' : 'Demo: admin@college.edu / admin123';
+  document.getElementById('auth-error').classList.remove('show');
+  document.getElementById('auth-email').value = '';
+  document.getElementById('auth-password').value = '';
+  showScreen('auth');
+}
+
+function doLogin() {
+  const email = document.getElementById('auth-email').value.trim();
+  const pass = document.getElementById('auth-password').value;
+  const users = STORE.getUsers();
+  const user = users.find(u => u.email === email && u.password === pass && u.role === loginTarget);
+  if (!user) {
+    document.getElementById('auth-error').classList.add('show');
+    return;
+  }
+  currentUser = user;
+  currentRole = user.role;
+  loadDashboard();
+  showScreen('dashboard');
+}
+
+function logout() {
+  currentUser = null;
+  currentRole = null;
+  updateLandingStats();
+  showScreen('landing');
+}
+
+// ============================
+// DASHBOARD BUILDER
+// ============================
+function loadDashboard() {
+  // Topbar
+  document.getElementById('topbar-name').textContent = currentUser.name;
+  document.getElementById('topbar-role').textContent = currentRole === 'admin' ? 'Administrator' : 'Student';
+  document.getElementById('topbar-avatar').textContent = currentUser.name[0];
+  document.getElementById('topbar-avatar').className = 'user-avatar ' + currentRole;
+
+  // Sidebar
+  buildSidebar();
+  // Default page
+  navigateTo(currentRole === 'admin' ? 'admin-overview' : 'student-home');
+}
+
+function buildSidebar() {
+  const isAdmin = currentRole === 'admin';
+  const pending = STORE.getComplaints().filter(c => c.status === 'pending').length;
+  let html = '';
+  if (isAdmin) {
+    html += `<div class="sidebar-section">Overview</div>
+    <div class="nav-item" data-page="admin-overview" onclick="navigateTo('admin-overview')"><span class="icon">📊</span> Dashboard</div>
+    <div class="sidebar-section">Complaints</div>
+    <div class="nav-item" data-page="admin-all" onclick="navigateTo('admin-all')"><span class="icon">📋</span> All Complaints ${pending?`<span class="nav-badge">${pending}</span>`:''}</div>
+    <div class="nav-item" data-page="admin-pending" onclick="navigateTo('admin-pending')"><span class="icon">⏳</span> Pending</div>
+    <div class="nav-item" data-page="admin-inprogress" onclick="navigateTo('admin-inprogress')"><span class="icon">🔄</span> In Progress</div>
+    <div class="nav-item" data-page="admin-resolved" onclick="navigateTo('admin-resolved')"><span class="icon">✅</span> Resolved</div>
+    <div class="sidebar-section">Settings</div>
+    <div class="nav-item" data-page="admin-profile" onclick="navigateTo('admin-profile')"><span class="icon">👤</span> My Profile</div>`;
+  } else {
+    html += `<div class="sidebar-section">Menu</div>
+    <div class="nav-item" data-page="student-home" onclick="navigateTo('student-home')"><span class="icon">🏠</span> Home</div>
+    <div class="nav-item" data-page="student-submit" onclick="navigateTo('student-submit')"><span class="icon">✍️</span> Submit Complaint</div>
+    <div class="nav-item" data-page="student-mycomplaints" onclick="navigateTo('student-mycomplaints')"><span class="icon">📁</span> My Complaints</div>
+    <div class="nav-item" data-page="student-track" onclick="navigateTo('student-track')"><span class="icon">🔍</span> Track Status</div>
+    <div class="sidebar-section">Account</div>
+    <div class="nav-item" data-page="student-profile" onclick="navigateTo('student-profile')"><span class="icon">👤</span> My Profile</div>`;
+  }
+  document.getElementById('sidebar').innerHTML = html;
+}
+
+function navigateTo(page) {
+  currentPage = page;
+  // Update sidebar
+  document.querySelectorAll('.nav-item').forEach(el => {
+    el.classList.toggle('active', el.dataset.page === page);
+  });
+  // Render page
+  const content = document.getElementById('content');
+  if (page === 'admin-overview') content.innerHTML = renderAdminOverview();
+  else if (page === 'admin-all') content.innerHTML = renderAdminComplaints('all');
+  else if (page === 'admin-pending') content.innerHTML = renderAdminComplaints('pending');
+  else if (page === 'admin-inprogress') content.innerHTML = renderAdminComplaints('inprogress');
+  else if (page === 'admin-resolved') content.innerHTML = renderAdminComplaints('resolved');
+  else if (page === 'admin-profile') content.innerHTML = renderProfile();
+  else if (page === 'student-home') content.innerHTML = renderStudentHome();
+  else if (page === 'student-submit') content.innerHTML = renderSubmitForm();
+  else if (page === 'student-mycomplaints') content.innerHTML = renderMyComplaints();
+  else if (page === 'student-track') content.innerHTML = renderTrackPage();
+  else if (page === 'student-profile') content.innerHTML = renderProfile();
+}
+
+// ============================
+// PAGES
+// ============================
+function renderAdminOverview() {
+  const c = STORE.getComplaints();
+  const total = c.length;
+  const pending = c.filter(x=>x.status==='pending').length;
+  const inprog = c.filter(x=>x.status==='inprogress').length;
+  const resolved = c.filter(x=>x.status==='resolved').length;
+  const high = c.filter(x=>x.priority==='high').length;
+  const recent = [...c].sort((a,b)=>b.createdAt-a.createdAt).slice(0,5);
+  return `
+  <div class="page active">
+    <div class="page-header">
+      <h2>Admin Dashboard</h2>
+      <p>Welcome back, ${currentUser.name}. Here's today's summary.</p>
+    </div>
+    <div class="metric-grid">
+      <div class="metric-card yellow" data-icon="📋"><div class="m-val">${total}</div><div class="m-lbl">Total Complaints</div></div>
+      <div class="metric-card red" data-icon="⏳"><div class="m-val">${pending}</div><div class="m-lbl">Pending</div></div>
+      <div class="metric-card blue" data-icon="🔄"><div class="m-val">${inprog}</div><div class="m-lbl">In Progress</div></div>
+      <div class="metric-card green" data-icon="✅"><div class="m-val">${resolved}</div><div class="m-lbl">Resolved</div></div>
+      <div class="metric-card red" data-icon="🚨"><div class="m-val">${high}</div><div class="m-lbl">High Priority</div></div>
+      <div class="metric-card yellow" data-icon="📈"><div class="m-val">${total?Math.round(resolved/total*100):0}%</div><div class="m-lbl">Resolution Rate</div></div>
+    </div>
+    <div class="card">
+      <div class="form-section-title">Recent Complaints</div>
+      ${recent.length ? `<div class="table-wrap"><table>
+        <thead><tr><th>ID</th><th>Title</th><th>Category</th><th>Priority</th><th>Status</th><th>Date</th><th>Action</th></tr></thead>
+        <tbody>${recent.map(comp=>complaintRow(comp,true)).join('')}</tbody>
+      </table></div>` : '<div class="empty-state"><div class="icon">📭</div><p>No complaints yet</p></div>'}
+    </div>
+  </div>`;
+}
+
+function renderAdminComplaints(filter) {
+  let c = STORE.getComplaints();
+  if (filter !== 'all') c = c.filter(x=>x.status===filter);
+  c = [...c].sort((a,b)=>b.createdAt-a.createdAt);
+  const titles = {all:'All Complaints',pending:'Pending Complaints',inprogress:'In Progress',resolved:'Resolved Complaints'};
+  return `
+  <div class="page active">
+    <div class="page-header"><h2>${titles[filter]}</h2><p>${c.length} complaint(s) found</p></div>
+    <div class="filter-bar">
+      <div class="search-input-wrap"><span class="search-icon">🔍</span><input type="text" placeholder="Search by title or ID..." oninput="filterTable(this.value,'admin-table')" /></div>
+      <select onchange="sortTable(this.value,'admin-table')" style="width:auto">
+        <option value="date-desc">Newest First</option>
+        <option value="date-asc">Oldest First</option>
+        <option value="priority">By Priority</option>
+      </select>
+    </div>
+    <div class="card">
+      ${c.length ? `<div class="table-wrap"><table id="admin-table">
+        <thead><tr><th>ID</th><th>Title</th><th>Category</th><th>Priority</th><th>Status</th><th>Student</th><th>Date</th><th>Action</th></tr></thead>
+        <tbody>${c.map(comp=>complaintRow(comp,true,true)).join('')}</tbody>
+      </table></div>` : '<div class="empty-state"><div class="icon">📭</div><p>No complaints in this category</p></div>'}
+    </div>
+  </div>`;
+}
+
+function complaintRow(comp, showStudent=false, showFull=false) {
+  const date = new Date(comp.createdAt).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+  const catClass = 'cat-'+comp.category;
+  const rowClass = 'row-'+comp.status;
+  return `<tr class="${rowClass}">
+    <td><span class="complaint-id-tag">${comp.id}</span></td>
+    <td style="max-width:200px"><div style="font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:180px" title="${comp.title}">${comp.title}</div></td>
+    ${showFull?`<td><span class="${catClass}">${capitalize(comp.category)}</span></td>`:''}
+    <td><span class="badge ${comp.priority}">${capitalize(comp.priority)}</span></td>
+    <td><span class="badge ${comp.status}">${statusLabel(comp.status)}</span></td>
+    ${showStudent?`<td style="font-size:0.85rem">${comp.anonymous?'<em style="color:var(--muted)">Anonymous</em>':comp.studentName}</td>`:''}
+    <td style="font-size:0.82rem;color:var(--muted)">${date}</td>
+    <td><button class="btn btn-ghost btn-sm" onclick="viewComplaint('${comp.id}')">View</button></td>
+  </tr>`;
+}
+
+function renderStudentHome() {
+  const myC = STORE.getComplaints().filter(c=>c.studentId===currentUser.id);
+  const pending = myC.filter(c=>c.status==='pending').length;
+  const inprog = myC.filter(c=>c.status==='inprogress').length;
+  const resolved = myC.filter(c=>c.status==='resolved').length;
+  return `
+  <div class="page active">
+    <div class="page-header"><h2>Welcome, ${currentUser.name.split(' ')[0]} 👋</h2><p>Your complaint dashboard at a glance.</p></div>
+    <div class="metric-grid">
+      <div class="metric-card yellow" data-icon="📋"><div class="m-val">${myC.length}</div><div class="m-lbl">My Complaints</div></div>
+      <div class="metric-card red" data-icon="⏳"><div class="m-val">${pending}</div><div class="m-lbl">Pending</div></div>
+      <div class="metric-card blue" data-icon="🔄"><div class="m-val">${inprog}</div><div class="m-lbl">In Progress</div></div>
+      <div class="metric-card green" data-icon="✅"><div class="m-val">${resolved}</div><div class="m-lbl">Resolved</div></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;flex-wrap:wrap">
+      <div class="card" style="cursor:pointer" onclick="navigateTo('student-submit')">
+        <div style="font-size:2rem;margin-bottom:10px">✍️</div>
+        <div style="font-weight:600;margin-bottom:6px">Submit New Complaint</div>
+        <div style="font-size:0.85rem;color:var(--muted)">Report an issue to the college administration.</div>
+      </div>
+      <div class="card" style="cursor:pointer" onclick="navigateTo('student-track')">
+        <div style="font-size:2rem;margin-bottom:10px">🔍</div>
+        <div style="font-weight:600;margin-bottom:6px">Track a Complaint</div>
+        <div style="font-size:0.85rem;color:var(--muted)">Check the status of any complaint by ID.</div>
+      </div>
+    </div>
+    ${myC.length ? `
+    <div class="card" style="margin-top:20px">
+      <div class="form-section-title">Recent Activity</div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>ID</th><th>Title</th><th>Priority</th><th>Status</th><th>Date</th><th>Action</th></tr></thead>
+        <tbody>${[...myC].sort((a,b)=>b.createdAt-a.createdAt).slice(0,4).map(c=>complaintRow(c)).join('')}</tbody>
+      </table></div>
+    </div>` : ''}
+  </div>`;
+}
+
+function renderSubmitForm() {
+  return `
+  <div class="page active">
+    <div class="page-header"><h2>Submit a Complaint</h2><p>Describe your issue clearly for faster resolution.</p></div>
+    <div class="card" style="max-width:720px">
+      <div class="form-section-title">Complaint Details</div>
+      <div class="error-msg" id="submit-error">Please fill in all required fields.</div>
+      <div class="form-group">
+        <label>Complaint Title *</label>
+        <input type="text" id="c-title" placeholder="Brief summary of the issue" />
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Category *</label>
+          <select id="c-category">
+            <option value="">-- Select Category --</option>
+            <option value="academic">Academic</option>
+            <option value="faculty">Faculty / Staff</option>
+            <option value="hostel">Hostel / Accommodation</option>
+            <option value="infrastructure">Infrastructure / Facilities</option>
+            <option value="administration">Administration</option>
+            <option value="canteen">Canteen / Food</option>
+            <option value="ragging">Ragging / Bullying</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Priority *</label>
+          <select id="c-priority">
+            <option value="low">Low</option>
+            <option value="medium" selected>Medium</option>
+            <option value="high">High</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Location / Department (if applicable)</label>
+        <input type="text" id="c-location" placeholder="e.g. Block A, Room 204 / Dept. of CS" />
+      </div>
+      <div class="form-group">
+        <label>Detailed Description *</label>
+        <textarea id="c-desc" placeholder="Provide full details about the issue. Include dates, times, and any relevant information..."></textarea>
+      </div>
+      <div class="form-group">
+        <label>Supporting Evidence (optional)</label>
+        <div class="file-drop">
+          <p>📎 Drag & drop or click to attach files (photos, documents)</p>
+          <p style="margin-top:6px;font-size:0.78rem">Max 5MB per file</p>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="toggle-row">
+        <div>
+          <div class="toggle-label">Submit Anonymously</div>
+          <div class="toggle-sub">Your name will not be shown to the administration</div>
+        </div>
+        <label class="toggle"><input type="checkbox" id="c-anon" /><span class="toggle-slider"></span></label>
+      </div>
+      <div class="divider"></div>
+      <div style="display:flex;gap:12px;justify-content:flex-end">
+        <button class="btn btn-ghost" onclick="navigateTo('student-home')">Cancel</button>
+        <button class="btn btn-primary" onclick="submitComplaint()">🚀 Submit Complaint</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderMyComplaints() {
+  const c = STORE.getComplaints().filter(x=>x.studentId===currentUser.id);
+  const sorted = [...c].sort((a,b)=>b.createdAt-a.createdAt);
+  return `
+  <div class="page active">
+    <div class="page-header"><h2>My Complaints</h2><p>${sorted.length} complaint(s) submitted</p></div>
+    <div class="filter-bar">
+      <div class="search-input-wrap"><span class="search-icon">🔍</span><input type="text" placeholder="Search complaints..." oninput="filterTable(this.value,'my-table')" /></div>
+      <select onchange="filterByStatus(this.value)" style="width:auto">
+        <option value="all">All Status</option>
+        <option value="pending">Pending</option>
+        <option value="inprogress">In Progress</option>
+        <option value="resolved">Resolved</option>
+        <option value="closed">Closed</option>
+      </select>
+    </div>
+    <div class="card">
+      ${sorted.length ? `<div class="table-wrap"><table id="my-table">
+        <thead><tr><th>ID</th><th>Title</th><th>Category</th><th>Priority</th><th>Status</th><th>Date</th><th>Action</th></tr></thead>
+        <tbody>${sorted.map(c=>complaintRow(c,false,true)).join('')}</tbody>
+      </table></div>` : '<div class="empty-state"><div class="icon">📭</div><p>You haven\'t submitted any complaints yet.</p><br><button class="btn btn-primary" onclick="navigateTo(\'student-submit\')">Submit Your First Complaint</button></div>'}
+    </div>
+  </div>`;
+}
+
+function renderTrackPage() {
+  return `
+  <div class="page active">
+    <div class="page-header"><h2>Track Complaint Status</h2><p>Enter a complaint ID to see its current status and history.</p></div>
+    <div class="track-box">
+      <div style="font-weight:600;margin-bottom:4px">Enter Complaint ID</div>
+      <div style="font-size:0.85rem;color:var(--muted);margin-bottom:16px">e.g. CMP-2401</div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap">
+        <input type="text" id="track-input" placeholder="CMP-XXXX" style="max-width:220px" onkeydown="if(event.key==='Enter')trackComplaint()" />
+        <button class="btn btn-primary" onclick="trackComplaint()">🔍 Track</button>
+      </div>
+      <div class="track-result" id="track-result"></div>
+    </div>
+    <div class="card">
+      <div class="form-section-title">📋 All My Complaints</div>
+      ${STORE.getComplaints().filter(c=>c.studentId===currentUser.id).length ? 
+        `<div class="table-wrap"><table>
+          <thead><tr><th>ID</th><th>Title</th><th>Status</th><th>Last Updated</th><th>Action</th></tr></thead>
+          <tbody>${STORE.getComplaints().filter(c=>c.studentId===currentUser.id).map(c=>`<tr>
+            <td><span class="complaint-id-tag">${c.id}</span></td>
+            <td>${c.title}</td>
+            <td><span class="badge ${c.status}">${statusLabel(c.status)}</span></td>
+            <td style="font-size:0.82rem;color:var(--muted)">${new Date(c.updatedAt).toLocaleDateString('en-IN')}</td>
+            <td><button class="btn btn-ghost btn-sm" onclick="document.getElementById('track-input').value='${c.id}';trackComplaint()">Track</button></td>
+          </tr>`).join('')}</tbody>
+        </table></div>` :
+        '<div class="empty-state"><div class="icon">🔍</div><p>No complaints to track</p></div>'}
+    </div>
+  </div>`;
+}
+
+function renderProfile() {
+  return `
+  <div class="page active">
+    <div class="page-header"><h2>My Profile</h2><p>Your account information</p></div>
+    <div class="card" style="max-width:540px">
+      <div style="display:flex;align-items:center;gap:18px;margin-bottom:28px">
+        <div style="width:64px;height:64px;border-radius:50%;background:rgba(232,168,56,0.15);display:flex;align-items:center;justify-content:center;font-size:1.6rem;font-weight:700;color:var(--accent)">${currentUser.name[0]}</div>
+        <div>
+          <div style="font-size:1.1rem;font-weight:600">${currentUser.name}</div>
+          <div style="font-size:0.85rem;color:var(--muted)">${currentRole === 'admin' ? '🏛️ Administrator' : '🎒 Student'}</div>
+        </div>
+      </div>
+      <div class="detail-row"><div class="detail-label">ID</div><div class="detail-val"><span class="complaint-id-tag">${currentUser.id}</span></div></div>
+      <div class="detail-row"><div class="detail-label">Email</div><div class="detail-val">${currentUser.email}</div></div>
+      <div class="detail-row"><div class="detail-label">Department</div><div class="detail-val">${currentUser.dept}</div></div>
+      ${currentUser.year ? `<div class="detail-row"><div class="detail-label">Year</div><div class="detail-val">${currentUser.year}</div></div>` : ''}
+      <div class="detail-row"><div class="detail-label">Role</div><div class="detail-val">${capitalize(currentRole)}</div></div>
+    </div>
+  </div>`;
+}
+
+// ============================
+// ACTIONS
+// ============================
+function submitComplaint() {
+  const title = document.getElementById('c-title')?.value.trim();
+  const category = document.getElementById('c-category')?.value;
+  const priority = document.getElementById('c-priority')?.value;
+  const desc = document.getElementById('c-desc')?.value.trim();
+  const anon = document.getElementById('c-anon')?.checked;
+  const location = document.getElementById('c-location')?.value.trim();
+
+  if (!title || !category || !desc) {
+    document.getElementById('submit-error').classList.add('show');
+    return;
+  }
+  document.getElementById('submit-error').classList.remove('show');
+
+  const complaints = STORE.getComplaints();
+  const id = 'CMP-' + (2400 + complaints.length + 1);
+  const now = Date.now();
+  const newC = {
+    id, title, category, priority, status: 'pending',
+    description: desc, location,
+    studentId: currentUser.id,
+    studentName: anon ? 'Anonymous' : currentUser.name,
+    anonymous: anon,
+    createdAt: now, updatedAt: now,
+    adminNote: '',
+    timeline: [{type:'pending', label:'Complaint Submitted', time: now, note: `Submitted by ${anon?'Anonymous':currentUser.name}`}]
+  };
+  complaints.push(newC);
+  STORE.saveComplaints(complaints);
+  showToast(`Complaint ${id} submitted successfully!`, 'success');
+  navigateTo('student-mycomplaints');
+  buildSidebar(); // refresh badge
+}
+
+function trackComplaint() {
+  const id = document.getElementById('track-input')?.value.trim().toUpperCase();
+  const result = document.getElementById('track-result');
+  if (!id) return;
+  const c = STORE.getComplaints().find(x=>x.id.toUpperCase()===id);
+  if (!c) {
+    result.innerHTML = `<div style="color:var(--danger);margin-top:12px">❌ No complaint found with ID <strong>${id}</strong></div>`;
+    result.classList.add('show');
+    return;
+  }
+  const steps = ['pending','inprogress','resolved','closed'];
+  const curIdx = steps.indexOf(c.status);
+  const labels = ['Submitted','In Review','Resolved','Closed'];
+  const icons = ['📝','🔄','✅','🗃️'];
+  let stepsHtml = `<div class="progress-track">`;
+  steps.forEach((s,i) => {
+    const isDone = i < curIdx;
+    const isActive = i === curIdx;
+    stepsHtml += `
+      <div class="progress-step">
+        <div class="step-dot ${isDone?'done':isActive?'active':''}">${isDone?'✓':icons[i]}</div>
+        <div class="step-label">${labels[i]}</div>
+      </div>
+      ${i<steps.length-1?`<div class="step-line ${i<curIdx?'done':''}"></div>`:''}`;
+  });
+  stepsHtml += `</div>`;
+
+  result.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:8px">
+      <div>
+        <span class="complaint-id-tag">${c.id}</span>
+        <span style="margin-left:10px;font-weight:600">${c.title}</span>
+      </div>
+      <span class="badge ${c.status}">${statusLabel(c.status)}</span>
+    </div>
+    ${stepsHtml}
+    <div class="divider"></div>
+    <div class="form-section-title" style="margin-bottom:12px">Timeline</div>
+    <div class="timeline">${c.timeline.map((t,i)=>`
+      <div class="tl-item">
+        <div class="tl-left">
+          <div class="tl-dot ${t.type}"></div>
+          ${i<c.timeline.length-1?'<div class="tl-line"></div>':''}
+        </div>
+        <div class="tl-body">
+          <div class="tl-title">${t.label}</div>
+          <div class="tl-time">${new Date(t.time).toLocaleString('en-IN')}</div>
+          ${t.note?`<div class="tl-note">${t.note}</div>`:''}
+        </div>
+      </div>`).join('')}
+    </div>
+    ${c.adminNote?`<div class="card" style="margin-top:16px;background:rgba(61,186,116,0.05);border-color:rgba(61,186,116,0.2)">
+      <div style="font-size:0.8rem;color:var(--muted);margin-bottom:6px">Admin Response</div>
+      <div style="font-size:0.92rem">${c.adminNote}</div>
+    </div>`:''}
+  `;
+  result.classList.add('show');
+}
+
+function viewComplaint(id) {
+  const c = STORE.getComplaints().find(x=>x.id===id);
+  if (!c) return;
+  const isAdmin = currentRole === 'admin';
+  const date = new Date(c.createdAt).toLocaleString('en-IN');
+  document.getElementById('modal-title').textContent = `Complaint — ${c.id}`;
+  document.getElementById('modal-body').innerHTML = `
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px">
+      <span class="badge ${c.status}">${statusLabel(c.status)}</span>
+      <span class="badge ${c.priority}">${capitalize(c.priority)} Priority</span>
+    </div>
+    <div class="detail-row"><div class="detail-label">ID</div><div class="detail-val"><span class="complaint-id-tag">${c.id}</span></div></div>
+    <div class="detail-row"><div class="detail-label">Title</div><div class="detail-val" style="font-weight:500">${c.title}</div></div>
+    <div class="detail-row"><div class="detail-label">Category</div><div class="detail-val"><span class="cat-${c.category}">${capitalize(c.category)}</span></div></div>
+    <div class="detail-row"><div class="detail-label">Submitted By</div><div class="detail-val">${c.anonymous?'<em style="color:var(--muted)">Anonymous</em>':c.studentName}</div></div>
+    <div class="detail-row"><div class="detail-label">Date</div><div class="detail-val" style="color:var(--muted)">${date}</div></div>
+    ${c.location?`<div class="detail-row"><div class="detail-label">Location</div><div class="detail-val">${c.location}</div></div>`:''}
+    <div class="detail-row"><div class="detail-label">Description</div><div class="detail-val" style="line-height:1.7">${c.description}</div></div>
+    ${c.adminNote?`<div class="detail-row"><div class="detail-label">Admin Response</div><div class="detail-val" style="color:var(--success)">${c.adminNote}</div></div>`:''}
+    <div class="divider"></div>
+    <div class="form-section-title" style="margin-bottom:12px">Activity Timeline</div>
+    <div class="timeline">${c.timeline.map((t,i)=>`
+      <div class="tl-item">
+        <div class="tl-left">
+          <div class="tl-dot ${t.type}"></div>
+          ${i<c.timeline.length-1?'<div class="tl-line"></div>':''}
+        </div>
+        <div class="tl-body">
+          <div class="tl-title">${t.label}</div>
+          <div class="tl-time">${new Date(t.time).toLocaleString('en-IN')}</div>
+          ${t.note?`<div class="tl-note">${t.note}</div>`:''}
+        </div>
+      </div>`).join('')}
+    </div>
+    ${isAdmin ? `
+    <div class="divider"></div>
+    <div class="respond-area">
+      <div class="form-section-title">Admin Action</div>
+      <div class="form-group">
+        <label>Update Status</label>
+        <select id="modal-status">
+          <option value="pending" ${c.status==='pending'?'selected':''}>⏳ Pending</option>
+          <option value="inprogress" ${c.status==='inprogress'?'selected':''}>🔄 In Progress</option>
+          <option value="resolved" ${c.status==='resolved'?'selected':''}>✅ Resolved</option>
+          <option value="closed" ${c.status==='closed'?'selected':''}>🗃️ Closed</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Response / Note</label>
+        <textarea id="modal-note" placeholder="Write a response or note for the student...">${c.adminNote||''}</textarea>
+      </div>
+      <div class="action-row">
+        <button class="btn btn-primary" onclick="updateComplaint('${c.id}')">💾 Save Changes</button>
+        <button class="btn btn-ghost" onclick="closeModalDirect()">Cancel</button>
+      </div>
+    </div>` : ''}
+  `;
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function updateComplaint(id) {
+  const status = document.getElementById('modal-status').value;
+  const note = document.getElementById('modal-note').value.trim();
+  const complaints = STORE.getComplaints();
+  const idx = complaints.findIndex(c=>c.id===id);
+  if (idx === -1) return;
+  const prev = complaints[idx].status;
+  complaints[idx].status = status;
+  complaints[idx].adminNote = note;
+  complaints[idx].updatedAt = Date.now();
+  if (status !== prev) {
+    const tl = complaints[idx].timeline;
+    const labels = {inprogress:'Moved to In Progress',resolved:'Marked as Resolved',closed:'Complaint Closed',pending:'Re-opened'};
+    tl.push({ type: status, label: labels[status]||'Status Updated', time: Date.now(), note: note||`Updated by ${currentUser.name}` });
+  }
+  STORE.saveComplaints(complaints);
+  closeModalDirect();
+  showToast(`Complaint ${id} updated to "${statusLabel(status)}"`, 'success');
+  navigateTo(currentPage);
+  buildSidebar();
+}
+
+// ============================
+// HELPERS
+// ============================
+function capitalize(s) { return s ? s.charAt(0).toUpperCase()+s.slice(1) : ''; }
+function statusLabel(s) { return {pending:'Pending',inprogress:'In Progress',resolved:'Resolved',closed:'Closed'}[s]||s; }
+
+function filterTable(val, tableId) {
+  const table = document.getElementById(tableId);
+  if (!table) return;
+  const rows = table.querySelectorAll('tbody tr');
+  const q = val.toLowerCase();
+  rows.forEach(r => {
+    r.style.display = r.textContent.toLowerCase().includes(q) ? '' : 'none';
+  });
+}
+
+function filterByStatus(val) {
+  const table = document.getElementById('my-table');
+  if (!table) return;
+  const rows = table.querySelectorAll('tbody tr');
+  rows.forEach(r => {
+    if (val === 'all') { r.style.display = ''; return; }
+    r.style.display = r.className.includes('row-'+val) ? '' : 'none';
+  });
+}
+
+function sortTable(val) {
+  // simple visual re-render
+  navigateTo(currentPage);
+}
+
+function closeModal(e) {
+  if (e.target === document.getElementById('modal-overlay')) closeModalDirect();
+}
+function closeModalDirect() {
+  document.getElementById('modal-overlay').classList.remove('open');
+}
+
+function showToast(msg, type='info') {
+  const c = document.getElementById('toast-container');
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.innerHTML = `<span>${type==='success'?'✅':type==='error'?'❌':'ℹ️'}</span><span>${msg}</span>`;
+  c.appendChild(el);
+  setTimeout(() => { el.style.opacity='0'; el.style.transform='translateX(30px)'; el.style.transition='all 0.3s'; setTimeout(()=>el.remove(),300); }, 3000);
+}
+
+// keyboard shortcut enter for login
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && document.getElementById('auth').classList.contains('active')) doLogin();
+});
+</script>
+</body>
+</html>
